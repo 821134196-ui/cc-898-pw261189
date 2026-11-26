@@ -1,0 +1,11 @@
+{
+  "name": "bounded-hash-join",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "内存受限的本地哈希连接算子（分区溢写 + 单键超预算确定备用策略）与执行展示页",
+  "scripts": {
+    "test": "node --test test/",
+    "demo": "node scripts/serve.js"
+  }
+}

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>内存受限哈希连接算子 · 执行展示</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>内存受限哈希连接算子</h1>
+      <p class="sub">
+        Hybrid / Grace Hash Join：构建侧超出内存预算即按分区溢写；装不下的分区换哈希种子重分区（深度有上限）；
+        单个键比预算还大时触发<strong>确定备用策略</strong>（块嵌套循环），必然终止、绝不递归到死。
+        每次运行都与无预算基准算法逐行校验。
+      </p>
+    </div>
+    <button id="themeToggle" class="btn ghost" type="button">切换暗色</button>
+  </header>
+
+  <section class="card controls" aria-label="运行参数">
+    <div class="control-row">
+      <label>样例预设
+        <select id="preset"></select>
+      </label>
+      <label>内存预算 (KB)
+        <input id="budgetKB" type="number" min="16" max="2048" step="16">
+      </label>
+      <label>分区数
+        <input id="fanout" type="number" min="2" max="8" step="1">
+      </label>
+      <label>最大递归深度
+        <input id="maxDepth" type="number" min="0" max="6" step="1">
+      </label>
+      <label>随机种子
+        <input id="seed" type="number" min="1" max="9999" step="1">
+      </label>
+    </div>
+    <div class="control-row">
+      <label>构建行数
+        <input id="buildRows" type="number" min="0" max="200000" step="1000">
+      </label>
+      <label>探测行数
+        <input id="probeRows" type="number" min="0" max="200000" step="1000">
+      </label>
+      <label>热键占比·构建 (%)
+        <input id="buildHotFrac" type="number" min="0" max="100" step="1">
+      </label>
+      <label>热键占比·探测 (%)
+        <input id="probeHotFrac" type="number" min="0" max="100" step="1">
+      </label>
+      <label>不同键数
+        <input id="distinct" type="number" min="1" max="100000" step="100">
+      </label>
+      <label>负载字节/行
+        <input id="payloadSize" type="number" min="0" max="200" step="4">
+      </label>
+    </div>
+    <div class="control-row actions">
+      <button id="run" class="btn primary" type="button">运行连接</button>
+      <span id="runStatus" class="run-status" role="status"></span>
+    </div>
+  </section>
+
+  <section id="summary" class="summary" hidden>
+    <div id="verdict"></div>
+    <div id="tiles" class="tiles"></div>
+  </section>
+
+  <section id="charts" class="charts" hidden>
+    <div class="card chart-card">
+      <h2>每分区内存占用走势</h2>
+      <p class="chart-sub">堆叠面积 = 各根分区驻留内存（合计即算子总占用）；水平实线 = 内存预算。横轴为已处理行数，悬停查看数值。</p>
+      <div id="memChart" class="chart"></div>
+    </div>
+    <div class="card chart-card">
+      <h2>每分区累计溢写走势</h2>
+      <p class="chart-sub">堆叠面积 = 各根分区累计溢写字节（构建侧 + 探测侧，单调递增）。明细数值见下方分区表。</p>
+      <div id="spillChart" class="chart"></div>
+    </div>
+  </section>
+
+  <section id="details" class="details" hidden>
+    <div class="card">
+      <h2>分区明细</h2>
+      <div class="table-wrap"><table id="partTable"></table></div>
+    </div>
+    <div class="card">
+      <h2>输出样例 <span id="outNote" class="h-note"></span></h2>
+      <div class="table-wrap"><table id="outTable"></table></div>
+    </div>
+    <div class="card">
+      <h2>事件日志</h2>
+      <div id="eventLog" class="event-log"></div>
+    </div>
+  </section>
+
+  <footer class="page-foot">
+    <p>算子与基准实现见 <code>src/</code>（单测：<code>npm test</code>）；本页全部计算在浏览器本地完成，溢写存储为内存模拟，Node 下另有真实落盘实现。</p>
+  </footer>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
